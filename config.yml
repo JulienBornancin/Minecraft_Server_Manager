@@ -1,0 +1,10 @@
+servers:
+  - name: "TestServer"
+    minecraft_dir: "/tmp/fake_minecraft_server"
+    screen_name: "test_screen"
+    java_exec: "java"
+    server_jar: "server.jar"
+    min_ram: "1G"
+    max_ram: "2G"
+    backup_dir: "/tmp/fake_minecraft_server/backups"
+    start_sh: null
