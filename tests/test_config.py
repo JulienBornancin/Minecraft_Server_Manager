@@ -1,5 +1,5 @@
 import pytest
-from juliencraft.core.config import load_config, ConfigError
+from mcserver_manager.core.config import load_config, ConfigError
 
 
 VALID_SERVER = {

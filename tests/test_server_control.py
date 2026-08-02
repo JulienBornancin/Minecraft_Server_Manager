@@ -1,5 +1,5 @@
 import pytest
-from juliencraft.core.server_model import Server
+from mcserver_manager.core.server_model import Server
 
 
 def make_config(minecraft_dir, **overrides):
@@ -27,12 +27,12 @@ class FakeCompletedProcess:
 
 def test_start_lance_popen_avec_la_bonne_commande_java(tmp_path, mocker):
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout=""),  # utilisé par cleanup_screens
     )
     mocker.patch.object(Server, "_find_java_pids", return_value=[])
     mocker.patch.object(Server, "start_status_watcher")  # on ne teste pas le watcher ici
-    popen_mock = mocker.patch("juliencraft.core.server_model.subprocess.Popen")
+    popen_mock = mocker.patch("mcserver_manager.core.server_model.subprocess.Popen")
 
     server = Server(make_config(tmp_path))
     server.start()
@@ -47,12 +47,12 @@ def test_start_lance_popen_avec_la_bonne_commande_java(tmp_path, mocker):
 
 def test_start_utilise_start_sh_si_defini(tmp_path, mocker):
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout=""),
     )
     mocker.patch.object(Server, "_find_java_pids", return_value=[])
     mocker.patch.object(Server, "start_status_watcher")
-    popen_mock = mocker.patch("juliencraft.core.server_model.subprocess.Popen")
+    popen_mock = mocker.patch("mcserver_manager.core.server_model.subprocess.Popen")
 
     server = Server(make_config(tmp_path, start_sh="start.sh"))
     server.start()
@@ -63,11 +63,11 @@ def test_start_utilise_start_sh_si_defini(tmp_path, mocker):
 
 def test_start_refuse_si_deja_en_cours(tmp_path, mocker):
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout=""),
     )
     mocker.patch.object(Server, "_find_java_pids", return_value=[999])  # déjà un process actif
-    popen_mock = mocker.patch("juliencraft.core.server_model.subprocess.Popen")
+    popen_mock = mocker.patch("mcserver_manager.core.server_model.subprocess.Popen")
 
     server = Server(make_config(tmp_path))
     server.start()
@@ -77,12 +77,12 @@ def test_start_refuse_si_deja_en_cours(tmp_path, mocker):
 
 def test_start_met_le_statut_a_starting(tmp_path, mocker):
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout=""),
     )
     mocker.patch.object(Server, "_find_java_pids", return_value=[])
     mocker.patch.object(Server, "start_status_watcher")
-    mocker.patch("juliencraft.core.server_model.subprocess.Popen")
+    mocker.patch("mcserver_manager.core.server_model.subprocess.Popen")
 
     server = Server(make_config(tmp_path))
     server.start()
@@ -96,12 +96,12 @@ def test_start_met_le_statut_a_starting(tmp_path, mocker):
 # ----------------------------------------------------------------
 
 def test_stop_envoie_la_commande_stop_a_la_session(tmp_path, mocker):
-    mocker.patch("juliencraft.core.server_model.time.sleep")  # évite le vrai sleep(3)
+    mocker.patch("mcserver_manager.core.server_model.time.sleep")  # évite le vrai sleep(3)
 
     # Séquence des appels subprocess.run dans stop() :
     # 1) screen -ls (trouve la session)  2) stuff "stop\n"  3) screen -ls à nouveau (session encore là)  4) quit
     run_mock = mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         side_effect=[
             FakeCompletedProcess(stdout="111.test_screen\t(Detached)\n"),
             FakeCompletedProcess(stdout=""),
@@ -119,9 +119,9 @@ def test_stop_envoie_la_commande_stop_a_la_session(tmp_path, mocker):
 
 
 def test_stop_ne_fait_rien_si_aucune_session(tmp_path, mocker):
-    mocker.patch("juliencraft.core.server_model.time.sleep")
+    mocker.patch("mcserver_manager.core.server_model.time.sleep")
     run_mock = mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout=""),  # aucune session trouvée
     )
 
@@ -138,7 +138,7 @@ def test_stop_ne_fait_rien_si_aucune_session(tmp_path, mocker):
 
 def test_cleanup_screens_ferme_les_sessions_du_serveur(tmp_path, mocker):
     run_mock = mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout="111.test_screen\t(Detached)\n"),
     )
 
@@ -171,7 +171,7 @@ class FakePsutilProcess:
 def test_get_cpu_ram_retourne_les_valeurs_du_process(tmp_path, mocker):
     mocker.patch.object(Server, "_find_java_pids", return_value=[123])
     mocker.patch(
-        "juliencraft.core.server_model.psutil.Process",
+        "mcserver_manager.core.server_model.psutil.Process",
         return_value=FakePsutilProcess(cpu=42.0, ram_bytes=256 * 1024 * 1024),
     )
 

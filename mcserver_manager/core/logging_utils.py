@@ -1,12 +1,12 @@
-# juliencraft/core/logging_utils.py
+# mcserver_manager/core/logging_utils.py
 import logging
 import os
 
-def setup_logger(log_file: str = "juliencraft.log") -> logging.Logger:
+def setup_logger(log_file: str = "mcserver_manager.log") -> logging.Logger:
     """
     Initialise un logger avec sortie console + fichier.
     """
-    logger = logging.getLogger("juliencraft")
+    logger = logging.getLogger("mcserver_manager")
     logger.setLevel(logging.DEBUG)
 
     # Éviter doublons si déjà configuré

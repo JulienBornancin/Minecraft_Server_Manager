@@ -1,7 +1,7 @@
-# juliencraft/gui/juliencraft_gui.py
+# mcserver_manager/gui/main_window.py
 # -*- coding: utf-8 -*-
 """
-JulienCraft Manager GUI v2 - Moderne et stable
+MC Server Manager GUI v2 - Moderne et stable
 Dependencies: PySide6, pyqtgraph, psutil
 """
 
@@ -17,16 +17,16 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QTimer, Signal, QMetaObject, Qt
 from PySide6.QtCore import QThread
-from juliencraft.core.log_tailer import LogTailer
+from mcserver_manager.core.log_tailer import LogTailer
 from PySide6.QtGui import QTextCursor
 import pyqtgraph as pg
 
-from juliencraft.core.server_model import Server
+from mcserver_manager.core.server_model import Server
 
 # ----------------------
 # GUI
 # ----------------------
-class JulienCraftGUI(QWidget):
+class MainWindow(QWidget):
 
     def __init__(self, servers: list[Server]):
         super().__init__()
@@ -48,7 +48,7 @@ class JulienCraftGUI(QWidget):
         self.ram_history = deque([0]*self.history_length, maxlen=self.history_length)
 
         # --- Fenêtre principale ---
-        self.setWindowTitle("🧱 JulienCraft Manager")
+        self.setWindowTitle("MC Server Manager")
         self.resize(1200, 700)
         self.showMaximized()
 

@@ -6,7 +6,7 @@ import re
 import threading
 import logging
 from PySide6.QtCore import QThread
-from juliencraft.core.log_tailer import LogTailer
+from mcserver_manager.core.log_tailer import LogTailer
 
 logger = logging.getLogger(__name__)
 

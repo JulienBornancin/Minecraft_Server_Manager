@@ -1,4 +1,4 @@
-# juliencraft/main.py
+# mcserver_manager/main.py
 # -*- coding: utf-8 -*-
 """
 Point d'entrée de JulienCraft Manager v2
@@ -6,9 +6,9 @@ Point d'entrée de JulienCraft Manager v2
 
 import sys
 from PySide6.QtWidgets import QApplication
-from juliencraft.gui.juliencraft_gui import JulienCraftGUI
-from juliencraft.core.config import load_config
-from juliencraft.core.server_model import Server
+from mcserver_manager.gui.main_window import MainWindow
+from mcserver_manager.core.config import load_config
+from mcserver_manager.core.server_model import Server
 
 def main():
     # 1️⃣ Initialisation de l'application Qt
@@ -30,7 +30,7 @@ def main():
         sys.exit(1)
 
     # 4️⃣ Lancement de la GUI
-    window = JulienCraftGUI(servers)
+    window = MainWindow(servers)
     window.show()
 
     # 5️⃣ Boucle principale

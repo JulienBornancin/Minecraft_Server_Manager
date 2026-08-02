@@ -1,4 +1,4 @@
-# juliencraft/core/process_utils.py
+# mcserver_manager/core/process_utils.py
 """
 Outils système pour JulienCraft Manager
 ---------------------------------------

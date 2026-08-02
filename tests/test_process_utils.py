@@ -1,5 +1,5 @@
 import pytest
-from juliencraft.core import process_utils
+from mcserver_manager.core import process_utils
 
 
 class FakeCompletedProcess:
@@ -20,7 +20,7 @@ class FakeProcess:
 
 def test_screen_session_exists_trouve_la_session(mocker):
     mocker.patch(
-        "juliencraft.core.process_utils.subprocess.run",
+        "mcserver_manager.core.process_utils.subprocess.run",
         return_value=FakeCompletedProcess(stdout="123.mon_serveur\t(Detached)\n"),
     )
     assert process_utils.screen_session_exists("mon_serveur") is True
@@ -28,7 +28,7 @@ def test_screen_session_exists_trouve_la_session(mocker):
 
 def test_screen_session_exists_ne_trouve_rien(mocker):
     mocker.patch(
-        "juliencraft.core.process_utils.subprocess.run",
+        "mcserver_manager.core.process_utils.subprocess.run",
         return_value=FakeCompletedProcess(stdout="123.autre_session\t(Detached)\n"),
     )
     assert process_utils.screen_session_exists("mon_serveur") is False
@@ -36,7 +36,7 @@ def test_screen_session_exists_ne_trouve_rien(mocker):
 
 def test_screen_session_exists_gere_exception(mocker):
     mocker.patch(
-        "juliencraft.core.process_utils.subprocess.run",
+        "mcserver_manager.core.process_utils.subprocess.run",
         side_effect=OSError("screen non installé"),
     )
     assert process_utils.screen_session_exists("mon_serveur") is False
@@ -53,7 +53,7 @@ def test_find_java_pids_filtre_par_dossier(mocker):
         FakeProcess(pid=3, name="bash", cmdline=["bash"]),
     ]
     mocker.patch(
-        "juliencraft.core.process_utils.psutil.process_iter",
+        "mcserver_manager.core.process_utils.psutil.process_iter",
         return_value=fake_procs,
     )
     assert process_utils.find_java_pids("/srv/minecraft") == [1]
@@ -61,7 +61,7 @@ def test_find_java_pids_filtre_par_dossier(mocker):
 
 def test_find_java_pids_aucun_match(mocker):
     mocker.patch(
-        "juliencraft.core.process_utils.psutil.process_iter",
+        "mcserver_manager.core.process_utils.psutil.process_iter",
         return_value=[],
     )
     assert process_utils.find_java_pids("/srv/minecraft") == []
@@ -97,7 +97,7 @@ class FakePsutilProcess:
 def test_get_proc_info_retourne_cpu_et_ram(mocker):
     fake_proc = FakePsutilProcess(cpu=25.5, ram_bytes=512 * 1024 * 1024)  # 512 Mo
     mocker.patch(
-        "juliencraft.core.process_utils.psutil.Process",
+        "mcserver_manager.core.process_utils.psutil.Process",
         return_value=fake_proc,
     )
 
@@ -110,7 +110,7 @@ def test_get_proc_info_retourne_cpu_et_ram(mocker):
 def test_get_proc_info_process_inexistant_retourne_none(mocker):
     import psutil
     mocker.patch(
-        "juliencraft.core.process_utils.psutil.Process",
+        "mcserver_manager.core.process_utils.psutil.Process",
         side_effect=psutil.NoSuchProcess(1234),
     )
     assert process_utils.get_proc_info(1234) is None
@@ -122,7 +122,7 @@ def test_get_proc_info_process_inexistant_retourne_none(mocker):
 
 def test_cleanup_screens_ferme_les_sessions_matchant_le_prefix(mocker):
     run_mock = mocker.patch(
-        "juliencraft.core.process_utils.subprocess.run",
+        "mcserver_manager.core.process_utils.subprocess.run",
         return_value=FakeCompletedProcess(
             stdout="111.dawncraft_1\t(Detached)\n222.autre_serveur\t(Detached)\n333.dawncraft_2\t(Detached)\n"
         ),
@@ -137,7 +137,7 @@ def test_cleanup_screens_ferme_les_sessions_matchant_le_prefix(mocker):
 
 def test_cleanup_screens_aucune_session_ne_fait_aucun_quit(mocker):
     run_mock = mocker.patch(
-        "juliencraft.core.process_utils.subprocess.run",
+        "mcserver_manager.core.process_utils.subprocess.run",
         return_value=FakeCompletedProcess(stdout="111.autre_serveur\t(Detached)\n"),
     )
 
@@ -153,7 +153,7 @@ def test_cleanup_screens_aucune_session_ne_fait_aucun_quit(mocker):
 
 def test_run_command_execute_et_retourne_le_resultat(mocker):
     mocker.patch(
-        "juliencraft.core.process_utils.subprocess.run",
+        "mcserver_manager.core.process_utils.subprocess.run",
         return_value=FakeCompletedProcess(stdout="ok", stderr=""),
     )
     result = process_utils.run_command("echo test")
@@ -164,7 +164,7 @@ def test_run_command_gere_erreur_avec_check_true(mocker):
     import subprocess as real_subprocess
     error = real_subprocess.CalledProcessError(returncode=1, cmd="fail_cmd", stderr="erreur")
     mocker.patch(
-        "juliencraft.core.process_utils.subprocess.run",
+        "mcserver_manager.core.process_utils.subprocess.run",
         side_effect=error,
     )
     result = process_utils.run_command("fail_cmd", check=True)

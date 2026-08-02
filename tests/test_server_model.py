@@ -1,6 +1,6 @@
 import os
 import pytest
-from juliencraft.core.server_model import Server
+from mcserver_manager.core.server_model import Server
 
 
 def make_config(minecraft_dir):
@@ -66,7 +66,7 @@ def test_find_java_pids_detecte_par_cwd(tmp_path, mocker):
         FakeProcess(pid=333, name="java", cwd="/autre/dossier"),  # java mais mauvais dossier
     ]
     mocker.patch(
-        "juliencraft.core.server_model.psutil.process_iter",
+        "mcserver_manager.core.server_model.psutil.process_iter",
         return_value=fake_procs,
     )
 
@@ -80,7 +80,7 @@ def test_find_java_pids_detecte_par_cmdline_si_pas_de_cwd(tmp_path, mocker):
         FakeProcess(pid=444, name="java", cwd=None, cmdline=["java", "-jar", f"{server_dir}/server.jar"]),
     ]
     mocker.patch(
-        "juliencraft.core.server_model.psutil.process_iter",
+        "mcserver_manager.core.server_model.psutil.process_iter",
         return_value=fake_procs,
     )
 
@@ -90,7 +90,7 @@ def test_find_java_pids_detecte_par_cmdline_si_pas_de_cwd(tmp_path, mocker):
 
 def test_find_java_pids_aucun_process_retourne_liste_vide(tmp_path, mocker):
     mocker.patch(
-        "juliencraft.core.server_model.psutil.process_iter",
+        "mcserver_manager.core.server_model.psutil.process_iter",
         return_value=[],
     )
 
@@ -110,7 +110,7 @@ class FakeCompletedProcess:
 
 def test_screen_active_detecte_session_existante(tmp_path, mocker):
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout="12345.test_screen\t(Detached)\n"),
     )
 
@@ -120,7 +120,7 @@ def test_screen_active_detecte_session_existante(tmp_path, mocker):
 
 def test_screen_active_aucune_session(tmp_path, mocker):
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout="12345.autre_serveur\t(Detached)\n"),
     )
 
@@ -133,9 +133,9 @@ def test_screen_active_aucune_session(tmp_path, mocker):
 # ----------------------------------------------------------------
 
 def test_get_status_stopped_si_aucun_process(tmp_path, mocker):
-    mocker.patch("juliencraft.core.server_model.psutil.process_iter", return_value=[])
+    mocker.patch("mcserver_manager.core.server_model.psutil.process_iter", return_value=[])
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout=""),
     )
 
@@ -149,11 +149,11 @@ def test_get_status_starting_si_process_mais_pas_encore_done(tmp_path, mocker):
     (logs_dir / "latest.log").write_text("[INFO]: Loading properties\n")
 
     mocker.patch(
-        "juliencraft.core.server_model.psutil.process_iter",
+        "mcserver_manager.core.server_model.psutil.process_iter",
         return_value=[FakeProcess(pid=1, name="java", cwd=str(tmp_path))],
     )
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout=""),
     )
 
@@ -167,11 +167,11 @@ def test_get_status_running_si_process_et_done_dans_le_log(tmp_path, mocker):
     (logs_dir / "latest.log").write_text("Done (5.2s)! For help, type \"help\"\n")
 
     mocker.patch(
-        "juliencraft.core.server_model.psutil.process_iter",
+        "mcserver_manager.core.server_model.psutil.process_iter",
         return_value=[FakeProcess(pid=1, name="java", cwd=str(tmp_path))],
     )
     mocker.patch(
-        "juliencraft.core.server_model.subprocess.run",
+        "mcserver_manager.core.server_model.subprocess.run",
         return_value=FakeCompletedProcess(stdout=""),
     )
 

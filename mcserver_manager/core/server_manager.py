@@ -1,5 +1,5 @@
-from juliencraft.core.config import load_config
-from juliencraft.core.server_model import Server
+from mcserver_manager.core.config import load_config
+from mcserver_manager.core.server_model import Server
 
 class ServerManager:
     def __init__(self, config_path="config.yml"):

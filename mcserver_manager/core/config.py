@@ -1,4 +1,4 @@
-# juliencraft/core/config.py
+# mcserver_manager/core/config.py
 import yaml
 import os
 

@@ -1,5 +1,5 @@
 import pytest
-from juliencraft.core.log_tailer import LogTailer, STATUS_READY_PATTERN
+from mcserver_manager.core.log_tailer import LogTailer, STATUS_READY_PATTERN
 
 
 # ----------------------------------------------------------------

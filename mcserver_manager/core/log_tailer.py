@@ -1,4 +1,4 @@
-# juliencraft/core/log_tailer.py
+# mcserver_manager/core/log_tailer.py
 """
 Composant unique de lecture continue d'un fichier log (façon tail -f).
 Conçu pour tourner sur un QThread dédié via moveToThread().
