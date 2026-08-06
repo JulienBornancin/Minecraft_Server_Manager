@@ -1,6 +1,6 @@
 # mcserver_manager/core/process_utils.py
 """
-Outils système pour JulienCraft Manager
+Outils système pour MC Server Manager
 ---------------------------------------
 Ce module gère :
 - La détection et gestion des sessions screen
@@ -13,7 +13,7 @@ import os
 import psutil
 import logging
 
-logger = logging.getLogger("JulienCraft")
+logger = logging.getLogger("mcserver_manager")
 
 
 # -----------------------------------------------------------
