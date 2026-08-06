@@ -1,6 +1,5 @@
 # mcserver_manager/core/logging_utils.py
 import logging
-import os
 
 def setup_logger(log_file: str = "mcserver_manager.log") -> logging.Logger:
     """
