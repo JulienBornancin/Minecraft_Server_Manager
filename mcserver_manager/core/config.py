@@ -30,14 +30,13 @@ def load_config(config_path: str = "config.yml") -> dict:
         raise ConfigError("La clé 'servers' doit être une liste non vide.")
 
     # Validation minimale
+    # Clés strictement obligatoires : Server ne peut pas fonctionner sans elles,
+    # aucune valeur par défaut sensée n'existe.
+    REQUIRED_KEYS = ["name", "minecraft_dir", "screen_name", "java_exec", "server_jar"]
+
     for s in servers:
-        required_keys = [
-            "name", "minecraft_dir", "screen_name",
-            "java_exec", "server_jar", "max_ram",
-            "min_ram", "backup_dir", "start_sh"
-        ]
-        for key in required_keys:
-            if key not in s:
-                raise ConfigError(f"Le serveur {s.get('name', '?')} n’a pas la clé '{key}'.")
+        for key in REQUIRED_KEYS:
+             if key not in s:
+                 raise ConfigError(f"Le serveur {s.get('name', '?')} n'a pas la clé '{key}'.")
 
     return data
