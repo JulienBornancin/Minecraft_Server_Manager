@@ -52,8 +52,7 @@ def test_servers_n_est_pas_une_liste_leve_configerror(tmp_path):
 
 
 @pytest.mark.parametrize("cle_manquante", [
-    "name", "minecraft_dir", "screen_name", "java_exec",
-    "server_jar", "max_ram", "min_ram", "backup_dir", "start_sh",
+    "name", "minecraft_dir", "screen_name", "java_exec", "server_jar",
 ])
 def test_cle_obligatoire_manquante_leve_configerror(tmp_path, cle_manquante):
     """Vérifie que CHAQUE clé obligatoire est bien contrôlée, une par une."""
@@ -64,7 +63,19 @@ def test_cle_obligatoire_manquante_leve_configerror(tmp_path, cle_manquante):
     with pytest.raises(ConfigError, match=cle_manquante):
         load_config(path)
 
-
+@pytest.mark.parametrize("cle_optionnelle", [
+    "max_ram", "min_ram", "backup_dir", "start_sh",
+])
+def test_cle_optionnelle_manquante_ne_leve_pas_configerror(tmp_path, cle_optionnelle):
+    """Ces clés ont un défaut sensé dans Server.__init__, elles ne doivent
+    pas être exigées par la validation de config.py."""
+    server_incomplet = {k: v for k, v in VALID_SERVER.items() if k != cle_optionnelle}
+    import yaml
+    content = yaml.dump({"servers": [server_incomplet]})
+    path = write_yaml(tmp_path, content)
+    result = load_config(path)  # ne doit pas lever d'exception
+    assert result["servers"][0]["name"] == "TestServer"
+    
 def test_config_valide_est_chargee_correctement(tmp_path):
     import yaml
     content = yaml.dump({"servers": [VALID_SERVER]})
