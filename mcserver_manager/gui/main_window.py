@@ -10,18 +10,18 @@ import time
 import logging
 from collections import deque
 
-logger = logging.getLogger(__name__)
 from PySide6.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
+    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
     QTextEdit, QGroupBox, QMessageBox
 )
-from PySide6.QtCore import QTimer, Signal, QMetaObject, Qt
-from PySide6.QtCore import QThread
+from PySide6.QtCore import QTimer, QThread
 from mcserver_manager.core.log_tailer import LogTailer
 from PySide6.QtGui import QTextCursor
 import pyqtgraph as pg
 
 from mcserver_manager.core.server_model import Server
+
+logger = logging.getLogger(__name__)
 
 # ----------------------
 # GUI
@@ -57,13 +57,11 @@ class MainWindow(QWidget):
 
         # --- Watcher logs du serveur courant ---
         if self.current_server:
-            print(f"[DEBUG] Lancement du watcher de logs pour {self.current_server.name}")
+            logger.debug(f"Lancement du watcher de logs pour {self.current_server.name}")
             self.current_server.start_status_watcher()  # pour la détection d’état (modèle)
             self.start_log_watcher(self.current_server) # pour les logs visuels (UI)
 
         # --- Timer pour updater CPU/RAM/status ---
-        self.log_text.setPlainText("✅ Test affichage log direct (GUI ok)\n")
-
         self.timer = QTimer()
         self.timer.timeout.connect(self.update_info)
         self.timer.start(1000)
@@ -204,8 +202,7 @@ class MainWindow(QWidget):
         if not lines:
             return
 
-        # Debug pour confirmation
-        print(f"[DEBUG] append_log_lines reçu {len(lines)} lignes")
+        logger.debug(f"append_log_lines reçu {len(lines)} lignes")
 
         # Prépare le texte à insérer
         text = ''.join(line.rstrip() + '\n' for line in lines[-500:])  # max 500 lignes à la fois
@@ -264,6 +261,7 @@ class MainWindow(QWidget):
             logger.warning(f"{server.name} : redémarrage dépassé {timeout}s, relance forcée")
             server.start()
             self.update_info()
+
     def backup_clicked(self):
         self.current_server.backup()
         QMessageBox.information(self, "Backup", f"Backup créé pour {self.current_server.name}.")
@@ -334,7 +332,7 @@ class MainWindow(QWidget):
     
     def closeEvent(self, event):
         """Stoppe les threads proprement à la fermeture."""
-        print("[DEBUG] Fermeture de la fenêtre — arrêt des watchers")
+        logger.debug("Fermeture de la fenêtre — arrêt des watchers")
         try:
             self.stop_log_watcher()
             for s in self.servers:
