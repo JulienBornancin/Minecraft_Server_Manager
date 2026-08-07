@@ -1,7 +1,7 @@
 # mcserver_manager/main.py
 # -*- coding: utf-8 -*-
 """
-Point d'entrée de JulienCraft Manager v2
+Point d'entrée de MC Server Manager
 """
 
 import sys

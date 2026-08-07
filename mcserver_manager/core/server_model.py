@@ -1,11 +1,11 @@
+import cmd
 import os
 import time
 import subprocess
 import psutil
-import re
-import threading
 import logging
 from PySide6.QtCore import QThread
+from mcserver_manager.core.log_tailer import STATUS_READY_PATTERN
 from mcserver_manager.core.log_tailer import LogTailer
 
 logger = logging.getLogger(__name__)
@@ -74,9 +74,7 @@ class Server:
         self._log_tailer = None
 
     def _on_server_ready(self):
-        self._status = "running"    
-
-    
+        self._status = "running"
 
     # -------------------
     # Status serveur
@@ -109,8 +107,7 @@ class Server:
                         last_lines = f.read()
 
                     # Détection via message classique de démarrage terminé
-                    if re.search(r"(Done \(|Server took .* to start|Dedicated server took .* seconds to load)", 
-                                last_lines, re.IGNORECASE):
+                    if STATUS_READY_PATTERN.search(last_lines):
                         self._status = "running"
                         return "running"
                     else:
@@ -123,8 +120,6 @@ class Server:
 
         # Aucun processus détecté => serveur arrêté
         return "stopped"
-
-
 
     # -------------------
     # Commandes serveur
@@ -193,6 +188,66 @@ class Server:
                     logger.info(f"{self.name} : ancienne session {session} fermée")
         except Exception as e:
             logger.error(f"{self.name} : erreur nettoyage screens: {e}")
+    # -------------------
+    # Commandes console / Backup
+    # -------------------
+    def send_command(self, cmd: str):
+        """Envoie une commande texte à la console du serveur via la session screen."""
+        try:
+            result = subprocess.run(["screen", "-ls"], capture_output=True, text=True)
+            sessions = [line.strip().split()[0] for line in result.stdout.splitlines() if self.screen_name in line]
+            if not sessions:
+                logger.warning(f"{self.name} : impossible d'envoyer la commande, serveur non actif.")
+                return
+            for sess in sessions:
+                subprocess.run(["screen", "-S", sess, "-p", "0", "-X", "stuff", f"{cmd}\n"], check=True)
+            logger.info(f"{self.name} : commande envoyée -> {cmd}")
+        except Exception as e:
+            logger.error(f"{self.name} : erreur envoi commande '{cmd}': {e}")
+
+    def backup(self):
+        """
+        Crée une archive .zip des dossiers monde (world, world_nether, world_the_end).
+        Si le serveur tourne, désactive temporairement l'auto-save Minecraft
+        (save-off / save-all / save-on) pour garantir un backup cohérent,
+        sans fichiers de région à moitié écrits.
+        """
+        import shutil
+        import tempfile
+        from datetime import datetime
+
+        world_dirs = [d for d in ["world", "world_nether", "world_the_end"]
+                      if os.path.isdir(os.path.join(self.minecraft_dir, d))]
+
+        if not world_dirs:
+            logger.warning(f"{self.name} : aucun dossier monde trouvé, backup annulé.")
+            return
+
+        server_running = bool(self._find_java_pids())
+
+        if server_running:
+            self.send_command("save-off")
+            self.send_command("save-all")
+            time.sleep(2)  # laisse le temps à l'écriture disque de se terminer
+
+        try:
+            os.makedirs(self.backup_dir, exist_ok=True)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            archive_path = os.path.join(self.backup_dir, f"{self.name}_{timestamp}")
+
+            with tempfile.TemporaryDirectory() as tmp:
+                for wd in world_dirs:
+                    shutil.copytree(os.path.join(self.minecraft_dir, wd), os.path.join(tmp, wd))
+                shutil.make_archive(archive_path, "zip", tmp)
+
+            logger.info(f"{self.name} : backup créé -> {archive_path}.zip")
+
+        except Exception as e:
+            logger.error(f"{self.name} : erreur lors du backup: {e}")
+
+        finally:
+            if server_running:
+                self.send_command("save-on")
 
     def _find_java_pids(self):
         java_pids = []
