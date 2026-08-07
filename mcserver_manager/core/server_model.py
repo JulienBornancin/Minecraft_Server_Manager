@@ -1,4 +1,6 @@
-import cmd
+import shutil
+import tempfile
+from datetime import datetime
 import os
 import time
 import subprocess
@@ -212,10 +214,7 @@ class Server:
         (save-off / save-all / save-on) pour garantir un backup cohérent,
         sans fichiers de région à moitié écrits.
         """
-        import shutil
-        import tempfile
-        from datetime import datetime
-
+        
         world_dirs = [d for d in ["world", "world_nether", "world_the_end"]
                       if os.path.isdir(os.path.join(self.minecraft_dir, d))]
 

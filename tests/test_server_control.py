@@ -209,3 +209,104 @@ def test_restart_attend_l_arret_puis_relance(tmp_path, mocker):
 
     stop_mock.assert_called_once()
     start_mock.assert_not_called()
+
+# ----------------------------------------------------------------
+# send_command()
+# ----------------------------------------------------------------
+
+def test_send_command_envoie_via_screen_stuff(tmp_path, mocker):
+    run_mock = mocker.patch(
+        "mcserver_manager.core.server_model.subprocess.run",
+        side_effect=[
+            FakeCompletedProcess(stdout="111.test_screen\t(Detached)\n"),  # screen -ls
+            FakeCompletedProcess(stdout=""),                                # stuff
+        ],
+    )
+
+    server = Server(make_config(tmp_path))
+    server.send_command("say hello")
+
+    stuff_calls = [c for c in run_mock.call_args_list if "stuff" in c.args[0]]
+    assert len(stuff_calls) == 1
+    assert "say hello\n" in stuff_calls[0].args[0]
+
+
+def test_send_command_ne_fait_rien_si_serveur_non_actif(tmp_path, mocker):
+    run_mock = mocker.patch(
+        "mcserver_manager.core.server_model.subprocess.run",
+        return_value=FakeCompletedProcess(stdout=""),  # aucune session trouvée
+    )
+
+    server = Server(make_config(tmp_path))
+    server.send_command("say hello")
+
+    # Un seul appel : le "screen -ls" initial, rien d'autre
+    assert run_mock.call_count == 1
+
+
+# ----------------------------------------------------------------
+# backup()
+# ----------------------------------------------------------------
+
+def test_backup_sans_dossier_monde_ne_fait_rien(tmp_path, mocker):
+    # minecraft_dir existe mais ne contient aucun dossier world*
+    server = Server(make_config(tmp_path))
+    send_command_mock = mocker.patch.object(server, "send_command")
+
+    server.backup()
+
+    send_command_mock.assert_not_called()
+
+
+def test_backup_cree_une_archive_zip(tmp_path, mocker):
+    # Prépare un faux dossier "world" avec un fichier dedans
+    world_dir = tmp_path / "world"
+    world_dir.mkdir()
+    (world_dir / "level.dat").write_text("fake data")
+
+    mocker.patch.object(Server, "_find_java_pids", return_value=[])  # serveur arrêté
+
+    server = Server(make_config(tmp_path))
+    server.backup()
+
+    backup_files = list((tmp_path / "backups").glob("*.zip"))
+    assert len(backup_files) == 1
+    assert server.name in backup_files[0].name
+
+
+def test_backup_desactive_et_reactive_autosave_si_serveur_actif(tmp_path, mocker):
+    world_dir = tmp_path / "world"
+    world_dir.mkdir()
+    (world_dir / "level.dat").write_text("fake data")
+
+    mocker.patch.object(Server, "_find_java_pids", return_value=[123])  # serveur actif
+    mocker.patch("mcserver_manager.core.server_model.time.sleep")  # évite le vrai sleep(2)
+
+    server = Server(make_config(tmp_path))
+    send_command_mock = mocker.patch.object(server, "send_command")
+
+    server.backup()
+
+    calls = [c.args[0] for c in send_command_mock.call_args_list]
+    assert calls == ["save-off", "save-all", "save-on"]
+
+
+def test_backup_reactive_autosave_meme_si_erreur_pendant_la_copie(tmp_path, mocker):
+    world_dir = tmp_path / "world"
+    world_dir.mkdir()
+    (world_dir / "level.dat").write_text("fake data")
+
+    mocker.patch.object(Server, "_find_java_pids", return_value=[123])
+    mocker.patch("mcserver_manager.core.server_model.time.sleep")
+    mocker.patch(
+        "mcserver_manager.core.server_model.shutil.copytree",
+        side_effect=OSError("disque plein"),
+    )
+
+    server = Server(make_config(tmp_path))
+    send_command_mock = mocker.patch.object(server, "send_command")
+
+    server.backup()  # ne doit pas lever d'exception, juste logger l'erreur
+
+    calls = [c.args[0] for c in send_command_mock.call_args_list]
+    assert calls == ["save-off", "save-all", "save-on"]  # save-on appelé malgré l'erreur
