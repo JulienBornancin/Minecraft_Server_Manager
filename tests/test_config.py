@@ -1,5 +1,6 @@
+import yaml
 import pytest
-from mcserver_manager.core.config import load_config, ConfigError
+from mcserver_manager.core.config import load_config, ConfigError, add_server_to_config
 
 
 VALID_SERVER = {
@@ -86,3 +87,58 @@ def test_config_valide_est_chargee_correctement(tmp_path):
     assert "servers" in result
     assert len(result["servers"]) == 1
     assert result["servers"][0]["name"] == "TestServer"
+
+# ----------------------------------------------------------------
+# add_server_to_config()
+# ----------------------------------------------------------------
+
+def test_add_server_ajoute_une_entree(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    path = write_yaml(tmp_path, content)
+
+    nouveau_serveur = {**VALID_SERVER, "name": "Serveur2", "screen_name": "screen2"}
+    add_server_to_config(nouveau_serveur, path)
+
+    result = load_config(path)
+    assert len(result["servers"]) == 2
+    assert result["servers"][1]["name"] == "Serveur2"
+
+
+def test_add_server_refuse_nom_deja_utilise(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    path = write_yaml(tmp_path, content)
+
+    doublon = {**VALID_SERVER, "screen_name": "autre_screen"}  # même "name"
+    with pytest.raises(ConfigError, match="existe déjà"):
+        add_server_to_config(doublon, path)
+
+
+def test_add_server_refuse_screen_name_deja_utilise(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    path = write_yaml(tmp_path, content)
+
+    doublon = {**VALID_SERVER, "name": "AutreNom"}  # même "screen_name"
+    with pytest.raises(ConfigError, match="screen"):
+        add_server_to_config(doublon, path)
+
+
+def test_add_server_refuse_cle_obligatoire_manquante(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    path = write_yaml(tmp_path, content)
+
+    incomplet = {"name": "Incomplet"}  # il manque minecraft_dir, screen_name, etc.
+    with pytest.raises(ConfigError, match="obligatoire"):
+        add_server_to_config(incomplet, path)
+
+
+def test_add_server_preserve_les_serveurs_existants(tmp_path):
+    server1 = {**VALID_SERVER, "name": "Premier", "screen_name": "screen1"}
+    content = yaml.dump({"servers": [server1]})
+    path = write_yaml(tmp_path, content)
+
+    server2 = {**VALID_SERVER, "name": "Deuxieme", "screen_name": "screen2"}
+    add_server_to_config(server2, path)
+
+    result = load_config(path)
+    noms = {s["name"] for s in result["servers"]}
+    assert noms == {"Premier", "Deuxieme"}
