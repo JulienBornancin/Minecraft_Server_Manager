@@ -168,4 +168,8 @@ def test_run_command_gere_erreur_avec_check_true(mocker):
         side_effect=error,
     )
     result = process_utils.run_command("fail_cmd", check=True)
-    assert result is error
+    # run_command() ne doit jamais laisser fuiter l'exception : elle est
+    # convertie en un vrai CompletedProcess, cohérent avec le cas de succès.
+    assert isinstance(result, real_subprocess.CompletedProcess)
+    assert result.returncode == 1
+    assert result.stderr == "erreur"

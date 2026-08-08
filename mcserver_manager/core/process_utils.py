@@ -36,16 +36,27 @@ def screen_session_exists(screen_name: str) -> bool:
 def find_java_pids(minecraft_dir: str):
     """
     Retourne la liste des PIDs java correspondant à un serveur Minecraft.
+    Vérifie en priorité le répertoire de travail (cwd) du processus,
+    plus fiable que la ligne de commande seule.
     """
     pids = []
-    for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
+    server_path = os.path.abspath(minecraft_dir)
+    for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'cwd']):        
         try:
             name = (proc.info.get('name') or '').lower()
+            if 'java' not in name:
+                continue
+
+            cwd = proc.info.get('cwd')
             cmdline = proc.info.get('cmdline') or []
             if not isinstance(cmdline, (list, tuple)):
                 cmdline = [str(cmdline)]
 
-            if 'java' in name and minecraft_dir in " ".join(cmdline):
+            if cwd and os.path.abspath(cwd).startswith(server_path):
+                pids.append(proc.pid)
+                continue
+    
+            if server_path in " ".join(cmdline):
                 pids.append(proc.pid)
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
@@ -59,11 +70,20 @@ def find_java_pids(minecraft_dir: str):
 # ⚙️ Infos CPU / RAM d’un processus
 # -----------------------------------------------------------
 def get_proc_info(pid: int) -> dict:
-    """Retourne les infos CPU/RAM d’un processus donné."""
+    """
+    Retourne les infos CPU/RAM d'un processus donné.
+
+    ATTENTION : cpu_percent() nécessite deux mesures espacées dans le temps
+    pour être significatif. Cette fonction étant stateless (pas d'instance
+    Process conservée entre deux appels), le CPU retourné ici est calculé
+    depuis le dernier appel cpu_percent() sur CE PID par n'importe quel
+    appelant du process courant (comportement global de psutil par PID).
+    Un premier appel sur un PID jamais mesuré retournera cpu=0.0.
+    """
     try:
         proc = psutil.Process(pid)
         with proc.oneshot():
-            cpu = proc.cpu_percent(interval=0.1)
+            cpu = proc.cpu_percent(interval=None)
             ram = proc.memory_info().rss / (1024 * 1024)  # en Mo
         return {"cpu": cpu, "ram": ram}
     except (psutil.NoSuchProcess, psutil.AccessDenied):
@@ -93,7 +113,12 @@ def cleanup_screens(screen_prefix: str):
 # 🧰 Utilitaire : exécute une commande shell proprement
 # -----------------------------------------------------------
 def run_command(cmd: str, cwd: str = None, check: bool = False) -> subprocess.CompletedProcess:
-    """Exécute une commande shell avec gestion d’erreurs."""
+    """
+    Exécute une commande shell avec gestion d'erreurs.
+    Retourne toujours un subprocess.CompletedProcess, même en cas d'erreur
+    avec check=True (returncode non nul reflète alors l'échec, à vérifier
+    par l'appelant plutôt que de laisser fuiter l'exception).
+    """
     try:
         result = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, check=check)
         if result.stdout:
@@ -103,4 +128,6 @@ def run_command(cmd: str, cwd: str = None, check: bool = False) -> subprocess.Co
         return result
     except subprocess.CalledProcessError as e:
         logger.error(f"Erreur à l'exécution de la commande '{cmd}': {e.stderr}")
-        return e
+        return subprocess.CompletedProcess(
+            args=cmd, returncode=e.returncode, stdout=e.stdout, stderr=e.stderr
+        )
