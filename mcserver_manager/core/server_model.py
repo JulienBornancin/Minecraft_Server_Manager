@@ -6,6 +6,7 @@ import time
 import subprocess
 import psutil
 import logging
+from mcserver_manager.core import process_utils
 from PySide6.QtCore import QThread
 from mcserver_manager.core.log_tailer import STATUS_READY_PATTERN
 from mcserver_manager.core.log_tailer import LogTailer
@@ -181,15 +182,8 @@ class Server:
     # Screens et processus
     # -------------------
     def cleanup_screens(self):
-        try:
-            result = subprocess.run(["screen", "-ls"], capture_output=True, text=True)
-            for line in result.stdout.splitlines():
-                if self.screen_name in line:
-                    session = line.strip().split()[0]
-                    subprocess.run(["screen", "-S", session, "-X", "quit"])
-                    logger.info(f"{self.name} : ancienne session {session} fermée")
-        except Exception as e:
-            logger.error(f"{self.name} : erreur nettoyage screens: {e}")
+        process_utils.cleanup_screens(self.screen_name)
+
     # -------------------
     # Commandes console / Backup
     # -------------------
@@ -249,32 +243,10 @@ class Server:
                 self.send_command("save-on")
 
     def _find_java_pids(self):
-        java_pids = []
-        server_path = os.path.abspath(self.minecraft_dir)
-        for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'cwd']):
-            try:
-                if proc.info['name'] != 'java':
-                    continue
-                cwd = proc.info.get('cwd')
-                cmdline_list = proc.info.get('cmdline') or []
-                if cwd and os.path.abspath(cwd).startswith(server_path):
-                    java_pids.append(proc.info['pid'])
-                    continue
-                if server_path in " ".join(cmdline_list):
-                    java_pids.append(proc.info['pid'])
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
-        return java_pids
+        return process_utils.find_java_pids(self.minecraft_dir)
 
     def _screen_active(self):
-        try:
-            result = subprocess.run(["screen", "-ls"], capture_output=True, text=True)
-            for line in result.stdout.splitlines():
-                if self.screen_name in line:
-                    return True
-        except Exception as e:
-            logger.error(f"{self.name} : erreur detection screen: {e}")
-        return False
+        return process_utils.screen_session_exists(self.screen_name)
 
     # -------------------
     # CPU / RAM
