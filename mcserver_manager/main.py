@@ -39,10 +39,11 @@ def main():
     servers = [Server(cfg) for cfg in server_configs]
 
     if not servers:
-        print("❌ Aucun serveur défini dans config.yml")
+        logger.error("❌ Aucun serveur défini dans config.yml")
         sys.exit(1)
 
     # 4️⃣ Lancement de la GUI
+    logger.info(f"Lancement de la GUI avec {len(servers)} serveur(s) configuré(s)")
     window = MainWindow(servers)
     window.show()
 
