@@ -127,7 +127,7 @@ def test_add_server_refuse_cle_obligatoire_manquante(tmp_path):
     path = write_yaml(tmp_path, content)
 
     incomplet = {"name": "Incomplet"}  # il manque minecraft_dir, screen_name, etc.
-    with pytest.raises(ConfigError, match="obligatoire"):
+    with pytest.raises(ConfigError, match="minecraft_dir"):
         add_server_to_config(incomplet, path)
 
 
@@ -142,3 +142,30 @@ def test_add_server_preserve_les_serveurs_existants(tmp_path):
     result = load_config(path)
     noms = {s["name"] for s in result["servers"]}
     assert noms == {"Premier", "Deuxieme"}
+
+def test_add_server_refuse_si_ni_server_jar_ni_start_sh(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    path = write_yaml(tmp_path, content)
+
+    sans_lancement = {k: v for k, v in VALID_SERVER.items() if k not in ("server_jar", "start_sh")}
+    sans_lancement["name"] = "SansLancement"
+    sans_lancement["screen_name"] = "sans_lancement_screen"
+
+    with pytest.raises(ConfigError, match="server_jar.*start_sh|start_sh.*server_jar"):
+        add_server_to_config(sans_lancement, path)
+
+
+def test_add_server_accepte_start_sh_sans_server_jar(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    path = write_yaml(tmp_path, content)
+
+    avec_start_sh = {k: v for k, v in VALID_SERVER.items() if k != "server_jar"}
+    avec_start_sh["name"] = "AvecStartSh"
+    avec_start_sh["screen_name"] = "avec_start_sh_screen"
+    avec_start_sh["start_sh"] = "start.sh"
+
+    add_server_to_config(avec_start_sh, path)
+
+    result = load_config(path)
+    noms = {s["name"] for s in result["servers"]}
+    assert "AvecStartSh" in noms
