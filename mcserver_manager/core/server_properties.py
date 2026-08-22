@@ -8,6 +8,7 @@ import shutil
 import os
 import re
 from typing import TYPE_CHECKING
+from xmlrpc import server
 if TYPE_CHECKING:
     from mcserver_manager.core.server_model import Server
 
@@ -118,6 +119,14 @@ def read_ram_from_start_sh(start_sh_path: str) -> dict:
 
     return result
 
+def _ram_to_mb(value: str) -> int:
+    """Convertit '4G'/'512M' en nombre de Mo. Lève ValueError si format invalide."""
+    match = re.match(r"^(\d+)([GgMm])$", value.strip())
+    if not match:
+        raise ValueError(f"Format de RAM invalide : '{value}' (attendu ex: '4G' ou '512M')")
+    amount, unit = int(match.group(1)), match.group(2).lower()
+    return amount * 1024 if unit == "g" else amount
+
 
 def update_ram_in_start_sh(start_sh_path: str, min_ram: str = None, max_ram: str = None) -> None:
     """
@@ -131,15 +140,69 @@ def update_ram_in_start_sh(start_sh_path: str, min_ram: str = None, max_ram: str
     _backup_before_write(start_sh_path)
 
     with open(start_sh_path, "r", encoding="utf-8") as f:
-        content = f.read()
+        lines = f.readlines()
 
-    if max_ram:
-        content = re.sub(r"-Xmx\d+[GgMm]", f"-Xmx{max_ram}", content)
-    if min_ram:
-        content = re.sub(r"-Xms\d+[GgMm]", f"-Xms{min_ram}", content)
+    new_lines = []
+    for line in lines:
+        stripped = line.lstrip()
+        if stripped.startswith("#") or stripped.startswith("echo "):
+            new_lines.append(line)
+            continue
+        if max_ram:
+            line = re.sub(r"-Xmx\d+[GgMm]", f"-Xmx{max_ram}", line)
+        if min_ram:
+            line = re.sub(r"-Xms\d+[GgMm]", f"-Xms{min_ram}", line)
+        new_lines.append(line)
 
     with open(start_sh_path, "w", encoding="utf-8") as f:
-        f.write(content)
+        f.writelines(new_lines)
+
+def read_ram_from_java_args_file(variables_path: str) -> dict:
+    """
+    Lit la RAM depuis un fichier variables.txt (format ServerPackCreator),
+    où JAVA_ARGS="-Xmx4G -Xms4G ..." est défini sur une ligne dédiée.
+    """
+    if not os.path.exists(variables_path):
+        return {}
+
+    result = {}
+    with open(variables_path, "r", encoding="utf-8") as f:
+        for line in f:
+            if line.strip().startswith("JAVA_ARGS="):
+                xmx = re.search(r"-Xmx(\d+[GgMm])", line)
+                xms = re.search(r"-Xms(\d+[GgMm])", line)
+                if xmx:
+                    result["max_ram"] = xmx.group(1)
+                if xms:
+                    result["min_ram"] = xms.group(1)
+                break
+    return result
+
+
+def update_ram_in_java_args_file(variables_path: str, min_ram: str = None, max_ram: str = None) -> None:
+    """
+    Met à jour uniquement la ligne JAVA_ARGS= dans variables.txt, en
+    préservant tout le reste du fichier. Sauvegarde .bak avant écriture.
+    """
+    if not os.path.exists(variables_path):
+        raise FileNotFoundError(f"variables.txt introuvable : {variables_path}")
+
+    _backup_before_write(variables_path)
+
+    with open(variables_path, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    new_lines = []
+    for line in lines:
+        if line.strip().startswith("JAVA_ARGS="):
+            if max_ram:
+                line = re.sub(r"-Xmx\d+[GgMm]", f"-Xmx{max_ram}", line)
+            if min_ram:
+                line = re.sub(r"-Xms\d+[GgMm]", f"-Xms{min_ram}", line)
+        new_lines.append(line)
+
+    with open(variables_path, "w", encoding="utf-8") as f:
+        f.writelines(new_lines)
 
 def read_server_settings(server: "Server") -> dict:
     """
@@ -152,8 +215,11 @@ def read_server_settings(server: "Server") -> dict:
 
     if server.start_sh:
         start_sh_path = os.path.join(server.minecraft_dir, server.start_sh)
-        settings.update(read_ram_from_start_sh(start_sh_path))
-    else:
+        variables_path = os.path.join(server.minecraft_dir, "variables.txt")
+        if os.path.exists(variables_path):
+            settings.update(read_ram_from_java_args_file(variables_path))
+        else:
+            settings.update(read_ram_from_start_sh(start_sh_path))
         settings["min_ram"] = server.min_ram
         settings["max_ram"] = server.max_ram
 

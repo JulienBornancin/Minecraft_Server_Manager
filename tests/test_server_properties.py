@@ -4,6 +4,8 @@ from mcserver_manager.core.server_properties import (
     update_properties,
     read_ram_from_start_sh,
     update_ram_in_start_sh,
+    read_ram_from_java_args_file,
+    update_ram_in_java_args_file,
 )
 
 SAMPLE_PROPERTIES = """\
@@ -96,3 +98,38 @@ def test_update_ram_in_start_sh_cree_une_sauvegarde(tmp_path):
     backup_file = tmp_path / "start.sh.bak"
     assert backup_file.exists()
     assert "-Xmx4G" in backup_file.read_text()
+
+def test_read_ram_from_java_args_file_extrait_les_valeurs(tmp_path):
+    variables_file = tmp_path / "variables.txt"
+    variables_file.write_text('MODLOADER="Forge"\nJAVA_ARGS="-Xmx6G -Xms6G"\n')
+
+    result = read_ram_from_java_args_file(str(variables_file))
+
+    assert result == {"max_ram": "6G", "min_ram": "6G"}
+
+
+def test_update_ram_in_java_args_file_modifie_uniquement_java_args(tmp_path):
+    variables_file = tmp_path / "variables.txt"
+    variables_file.write_text('MODLOADER="Forge"\nJAVA_ARGS="-Xmx6G -Xms6G"\n')
+
+    update_ram_in_java_args_file(str(variables_file), min_ram="4G", max_ram="8G")
+
+    content = variables_file.read_text()
+    assert "-Xmx8G" in content
+    assert "-Xms4G" in content
+    assert 'MODLOADER="Forge"' in content
+
+
+def test_update_ram_in_start_sh_ignore_les_lignes_echo_et_commentaires(tmp_path):
+    start_file = tmp_path / "start.sh"
+    start_file.write_text(
+        '#!/bin/bash\n'
+        'echo "# example: -Xmx3G"\n'
+        'java -Xmx4G -Xms2G -jar server.jar\n'
+    )
+
+    update_ram_in_start_sh(str(start_file), max_ram="8G")
+
+    content = start_file.read_text()
+    assert 'echo "# example: -Xmx3G"' in content  # ligne echo intacte
+    assert "java -Xmx8G -Xms2G -jar server.jar" in content  # vrai flag modifié

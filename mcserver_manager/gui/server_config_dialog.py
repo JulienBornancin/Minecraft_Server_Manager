@@ -131,10 +131,24 @@ class ServerConfigDialog(QDialog):
             return
 
         self.moved_to = new_path
+        self.server.minecraft_dir = new_path
         self.folder_label.setText(f"📁 {new_path}")
         QMessageBox.information(self, "Déplacement réussi", f"Serveur déplacé vers :\n{new_path}")
 
     def _on_save_clicked(self):
+        min_ram = self.min_ram_input.text().strip()
+        max_ram = self.max_ram_input.text().strip()
+        try:
+            from mcserver_manager.core.server_properties import _ram_to_mb
+            if _ram_to_mb(min_ram) > _ram_to_mb(max_ram):
+                QMessageBox.warning(
+                    self, "RAM incohérente",
+                    f"La RAM minimale ({min_ram}) ne peut pas dépasser la RAM maximale ({max_ram})."
+                )
+                return
+        except ValueError as e:
+            QMessageBox.warning(self, "Format invalide", str(e))
+            return
         properties_path = os.path.join(self.server.minecraft_dir, "server.properties")
         updates = {
             "max-players": self.max_players_input.value(),
@@ -148,8 +162,6 @@ class ServerConfigDialog(QDialog):
         try:
             update_properties(properties_path, updates)
 
-            min_ram = self.min_ram_input.text().strip()
-            max_ram = self.max_ram_input.text().strip()
             if self.server.start_sh:
                 start_sh_path = os.path.join(self.server.minecraft_dir, self.server.start_sh)
                 update_ram_in_start_sh(start_sh_path, min_ram=min_ram, max_ram=max_ram)
