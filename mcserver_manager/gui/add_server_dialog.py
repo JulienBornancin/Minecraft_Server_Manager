@@ -16,6 +16,8 @@ from PySide6.QtCore import Qt
 
 from mcserver_manager.core.server_detector import detect_server_config
 from mcserver_manager.core.config import add_server_to_config, ConfigError
+from mcserver_manager.core.server_properties import read_ram_from_start_sh
+from mcserver_manager.core.server_properties import read_ram_from_start_sh
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +119,13 @@ class AddServerDialog(QDialog):
         if "start_sh" in detected:
             self._detected_extra_fields["start_sh"] = detected["start_sh"]
             self.detection_label.setText(f"✅ Script de lancement détecté : {detected['start_sh']}")
+
+            start_sh_full_path = os.path.join(folder, detected["start_sh"])
+            ram_info = read_ram_from_start_sh(start_sh_full_path)
+            if "min_ram" in ram_info:
+                self.min_ram_input.setText(ram_info["min_ram"])
+            if "max_ram" in ram_info:
+                self.max_ram_input.setText(ram_info["max_ram"])
         elif "server_jar" in detected:
             self._detected_extra_fields["server_jar"] = detected["server_jar"]
             self.detection_label.setText(f"✅ Fichier .jar détecté : {detected['server_jar']}")

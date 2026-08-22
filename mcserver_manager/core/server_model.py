@@ -18,8 +18,8 @@ class Server:
         self.name = config['name']
         self.minecraft_dir = config['minecraft_dir']
         self.screen_name = config['screen_name']
-        self.server_jar = config['server_jar']
         self.java_exec = config['java_exec']
+        self.server_jar = config.get('server_jar', None)
         self.min_ram = config.get('min_ram', '1G')
         self.max_ram = config.get('max_ram', '2G')
         self.start_sh = config.get('start_sh', None)

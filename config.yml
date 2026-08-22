@@ -1,10 +1,17 @@
 servers:
-  - name: "TestServer"
-    minecraft_dir: "/tmp/fake_minecraft_server"
-    screen_name: "test_screen"
-    java_exec: "java"
-    server_jar: "server.jar"
-    min_ram: "1G"
-    max_ram: "2G"
-    backup_dir: "/tmp/fake_minecraft_server/backups"
-    start_sh: null
+- name: TestServer
+  minecraft_dir: /tmp/fake_minecraft_server
+  screen_name: test_screen
+  java_exec: java
+  server_jar: server.jar
+  min_ram: 1G
+  max_ram: 2G
+  backup_dir: /tmp/fake_minecraft_server/backups
+  start_sh: null
+- name: Absolution_Server
+  minecraft_dir: /home/server-julien/Server_Jeux/Minecraft/Absolution_Server
+  screen_name: absolution_server
+  java_exec: java
+  min_ram: 6G
+  max_ram: 6G
+  start_sh: start.sh
