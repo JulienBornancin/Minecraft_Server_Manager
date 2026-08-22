@@ -16,6 +16,8 @@ MANAGED_PROPERTIES = {
     "max-players": int,
     "allow-flight": lambda v: v.strip().lower() == "true",
     "enable-command-block": lambda v: v.strip().lower() == "true",
+    "online-mode": lambda v: v.strip().lower() == "true",
+    "view-distance": int,
 }
 RAM_PATTERN = re.compile(r"-Xm[xs](\d+[GgMm])")
 
