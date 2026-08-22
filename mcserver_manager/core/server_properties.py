@@ -3,10 +3,13 @@
 Lecture et édition ciblée du fichier server.properties d'un serveur Minecraft,
 sans jamais toucher aux lignes/paramètres non gérés par l'application.
 """
-
+from __future__ import annotations
 import shutil
 import os
 import re
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from mcserver_manager.core.server_model import Server
 
 # Clés de server.properties exposées dans l'UI, avec leur type de conversion
 MANAGED_PROPERTIES = {

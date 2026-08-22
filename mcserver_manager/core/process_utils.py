@@ -131,3 +131,20 @@ def run_command(cmd: str, cwd: str = None, check: bool = False) -> subprocess.Co
         return subprocess.CompletedProcess(
             args=cmd, returncode=e.returncode, stdout=e.stdout, stderr=e.stderr
         )
+
+def open_folder_in_file_manager(folder_path: str) -> bool:
+    """
+    Ouvre le dossier donné dans le gestionnaire de fichiers système par défaut.
+    Retourne True si la commande a pu être lancée, False sinon (dossier
+    inexistant, ou xdg-open indisponible sur le système).
+    """
+    if not os.path.isdir(folder_path):
+        logger.warning(f"Impossible d'ouvrir le dossier, introuvable : {folder_path}")
+        return False
+
+    try:
+        subprocess.Popen(["xdg-open", folder_path])
+        return True
+    except FileNotFoundError:
+        logger.error("xdg-open introuvable sur ce système.")
+        return False

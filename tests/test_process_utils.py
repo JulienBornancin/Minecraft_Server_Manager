@@ -173,3 +173,31 @@ def test_run_command_gere_erreur_avec_check_true(mocker):
     assert isinstance(result, real_subprocess.CompletedProcess)
     assert result.returncode == 1
     assert result.stderr == "erreur"
+
+def test_open_folder_lance_xdg_open(tmp_path, mocker):
+    popen_mock = mocker.patch("mcserver_manager.core.process_utils.subprocess.Popen")
+
+    result = process_utils.open_folder_in_file_manager(str(tmp_path))
+
+    assert result is True
+    popen_mock.assert_called_once_with(["xdg-open", str(tmp_path)])
+
+
+def test_open_folder_dossier_inexistant_retourne_false(mocker):
+    popen_mock = mocker.patch("mcserver_manager.core.process_utils.subprocess.Popen")
+
+    result = process_utils.open_folder_in_file_manager("/chemin/qui/n_existe/pas")
+
+    assert result is False
+    popen_mock.assert_not_called()
+
+
+def test_open_folder_xdg_open_absent_retourne_false(tmp_path, mocker):
+    mocker.patch(
+        "mcserver_manager.core.process_utils.subprocess.Popen",
+        side_effect=FileNotFoundError("xdg-open non trouvé"),
+    )
+
+    result = process_utils.open_folder_in_file_manager(str(tmp_path))
+
+    assert result is False
