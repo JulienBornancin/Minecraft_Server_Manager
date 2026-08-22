@@ -1,0 +1,98 @@
+import os
+from mcserver_manager.core.server_properties import (
+    read_properties,
+    update_properties,
+    read_ram_from_start_sh,
+    update_ram_in_start_sh,
+)
+
+SAMPLE_PROPERTIES = """\
+#Minecraft server properties
+#Generated
+max-players=20
+allow-flight=false
+enable-command-block=false
+motd=Mon super serveur
+difficulty=normal
+"""
+
+SAMPLE_START_SH = """\
+#!/bin/bash
+cd "$(dirname "$0")"
+java -Xmx4G -Xms2G -jar server.jar nogui
+"""
+
+
+def test_read_properties_extrait_les_cles_gerees(tmp_path):
+    props_file = tmp_path / "server.properties"
+    props_file.write_text(SAMPLE_PROPERTIES)
+
+    result = read_properties(str(props_file))
+
+    assert result == {
+        "max-players": 20,
+        "allow-flight": False,
+        "enable-command-block": False,
+    }
+
+
+def test_read_properties_fichier_inexistant_retourne_dict_vide(tmp_path):
+    result = read_properties(str(tmp_path / "n_existe_pas.properties"))
+    assert result == {}
+
+
+def test_update_properties_modifie_uniquement_les_cles_demandees(tmp_path):
+    props_file = tmp_path / "server.properties"
+    props_file.write_text(SAMPLE_PROPERTIES)
+
+    update_properties(str(props_file), {"max-players": 30, "allow-flight": True})
+
+    content = props_file.read_text()
+    assert "max-players=30" in content
+    assert "allow-flight=true" in content
+    assert "enable-command-block=false" in content  # non touché
+    assert "motd=Mon super serveur" in content  # préservé
+    assert "#Minecraft server properties" in content  # commentaire préservé
+
+
+def test_update_properties_cree_une_sauvegarde(tmp_path):
+    props_file = tmp_path / "server.properties"
+    props_file.write_text(SAMPLE_PROPERTIES)
+
+    update_properties(str(props_file), {"max-players": 30})
+
+    backup_file = tmp_path / "server.properties.bak"
+    assert backup_file.exists()
+    assert "max-players=20" in backup_file.read_text()  # ancienne valeur préservée
+
+
+def test_read_ram_from_start_sh_extrait_les_valeurs(tmp_path):
+    start_file = tmp_path / "start.sh"
+    start_file.write_text(SAMPLE_START_SH)
+
+    result = read_ram_from_start_sh(str(start_file))
+
+    assert result == {"max_ram": "4G", "min_ram": "2G"}
+
+
+def test_update_ram_in_start_sh_modifie_uniquement_la_ram(tmp_path):
+    start_file = tmp_path / "start.sh"
+    start_file.write_text(SAMPLE_START_SH)
+
+    update_ram_in_start_sh(str(start_file), min_ram="3G", max_ram="8G")
+
+    content = start_file.read_text()
+    assert "-Xmx8G" in content
+    assert "-Xms3G" in content
+    assert 'cd "$(dirname "$0")"' in content  # reste du script préservé
+
+
+def test_update_ram_in_start_sh_cree_une_sauvegarde(tmp_path):
+    start_file = tmp_path / "start.sh"
+    start_file.write_text(SAMPLE_START_SH)
+
+    update_ram_in_start_sh(str(start_file), max_ram="8G")
+
+    backup_file = tmp_path / "start.sh.bak"
+    assert backup_file.exists()
+    assert "-Xmx4G" in backup_file.read_text()
