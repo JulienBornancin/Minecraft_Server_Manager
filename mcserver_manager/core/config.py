@@ -1,6 +1,7 @@
 # mcserver_manager/core/config.py
 import yaml
 import os
+import shutil
 
 class ConfigError(Exception):
     """Erreur levée si la configuration est invalide."""
@@ -80,3 +81,48 @@ def add_server_to_config(server_entry: dict, config_path: str = "config.yml") ->
 
     with open(config_path, "w", encoding="utf-8") as f:
         yaml.dump(data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
+
+def move_server_folder(server_name: str, new_parent_dir: str, config_path: str = "config.yml") -> str:
+    """
+    Déplace physiquement le dossier d'un serveur vers un nouveau dossier parent,
+    puis met à jour minecraft_dir dans config.yml en conséquence.
+
+    Le déplacement crée un sous-dossier du même nom dans new_parent_dir
+    (ex: déplacer "MonServeur" installé dans /a/MonServeur vers /b/
+    donne /b/MonServeur).
+
+    Retourne le nouveau chemin complet du dossier serveur.
+    Lève ConfigError si le serveur n'existe pas, si le dossier de
+    destination existe déjà, ou si la destination n'est pas accessible.
+    """
+    data = load_config(config_path)
+    servers = data["servers"]
+
+    server_entry = next((s for s in servers if s["name"] == server_name), None)
+    if server_entry is None:
+        raise ConfigError(f"Aucun serveur nommé '{server_name}' trouvé dans la configuration.")
+
+    old_dir = server_entry["minecraft_dir"]
+    folder_name = os.path.basename(old_dir.rstrip(os.sep))
+    new_dir = os.path.join(new_parent_dir, folder_name)
+
+    if not os.path.isdir(old_dir):
+        raise ConfigError(f"Le dossier source est introuvable : {old_dir}")
+
+    if os.path.exists(new_dir):
+        raise ConfigError(f"Un dossier existe déjà à la destination : {new_dir}")
+
+    if not os.path.isdir(new_parent_dir):
+        raise ConfigError(f"Le dossier de destination est introuvable : {new_parent_dir}")
+
+    try:
+        shutil.move(old_dir, new_dir)
+    except (OSError, shutil.Error) as e:
+        raise ConfigError(f"Échec du déplacement : {e}")
+
+    server_entry["minecraft_dir"] = new_dir
+
+    with open(config_path, "w", encoding="utf-8") as f:
+        yaml.dump(data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
+
+    return new_dir

@@ -1,7 +1,6 @@
 import yaml
 import pytest
-from mcserver_manager.core.config import load_config, ConfigError, add_server_to_config
-
+from mcserver_manager.core.config import load_config, ConfigError, add_server_to_config, move_server_folder
 
 VALID_SERVER = {
     "name": "TestServer",
@@ -169,3 +168,64 @@ def test_add_server_accepte_start_sh_sans_server_jar(tmp_path):
     result = load_config(path)
     noms = {s["name"] for s in result["servers"]}
     assert "AvecStartSh" in noms
+
+def test_move_server_folder_deplace_et_met_a_jour_config(tmp_path):
+    source_parent = tmp_path / "source"
+    source_parent.mkdir()
+    server_dir = source_parent / "MonServeur"
+    server_dir.mkdir()
+    (server_dir / "server.jar").write_text("fake jar")
+
+    dest_parent = tmp_path / "destination"
+    dest_parent.mkdir()
+
+    server_entry = {**VALID_SERVER, "name": "MonServeur", "minecraft_dir": str(server_dir)}
+    content = yaml.dump({"servers": [server_entry]})
+    config_path = write_yaml(tmp_path, content)
+
+    new_path = move_server_folder("MonServeur", str(dest_parent), config_path)
+
+    assert new_path == str(dest_parent / "MonServeur")
+    assert (dest_parent / "MonServeur" / "server.jar").exists()
+    assert not server_dir.exists()
+
+    result = load_config(config_path)
+    assert result["servers"][0]["minecraft_dir"] == str(dest_parent / "MonServeur")
+
+
+def test_move_server_folder_refuse_si_serveur_inconnu(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    config_path = write_yaml(tmp_path, content)
+
+    with pytest.raises(ConfigError, match="Aucun serveur"):
+        move_server_folder("ServeurInexistant", str(tmp_path), config_path)
+
+
+def test_move_server_folder_refuse_si_destination_existe_deja(tmp_path):
+    source_parent = tmp_path / "source"
+    source_parent.mkdir()
+    server_dir = source_parent / "MonServeur"
+    server_dir.mkdir()
+
+    dest_parent = tmp_path / "destination"
+    dest_parent.mkdir()
+    (dest_parent / "MonServeur").mkdir()  # existe déjà !
+
+    server_entry = {**VALID_SERVER, "name": "MonServeur", "minecraft_dir": str(server_dir)}
+    content = yaml.dump({"servers": [server_entry]})
+    config_path = write_yaml(tmp_path, content)
+
+    with pytest.raises(ConfigError, match="existe déjà"):
+        move_server_folder("MonServeur", str(dest_parent), config_path)
+
+
+def test_move_server_folder_refuse_si_dossier_source_introuvable(tmp_path):
+    dest_parent = tmp_path / "destination"
+    dest_parent.mkdir()
+
+    server_entry = {**VALID_SERVER, "name": "MonServeur", "minecraft_dir": str(tmp_path / "n_existe_pas")}
+    content = yaml.dump({"servers": [server_entry]})
+    config_path = write_yaml(tmp_path, content)
+
+    with pytest.raises(ConfigError, match="introuvable"):
+        move_server_folder("MonServeur", str(dest_parent), config_path)
