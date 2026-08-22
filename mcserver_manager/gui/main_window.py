@@ -9,6 +9,7 @@ import os
 import time
 import logging
 from collections import deque
+from xmlrpc import server
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
@@ -300,7 +301,7 @@ class MainWindow(QWidget):
         self.current_server.backup()
         QMessageBox.information(self, "Backup", f"Backup créé pour {self.current_server.name}.")
 
-    def config_server_clicked(self):
+    def config_clicked(self):
         server = self.current_server
         dialog = ServerConfigDialog(server, config_path="config.yml", parent=self)
         dialog.exec()
@@ -371,7 +372,9 @@ class MainWindow(QWidget):
         self.backup_btn.setEnabled(True)
 
         # Relancer le watcher de statut si besoin (ex: il s'est arrêté suite à une erreur)
-        if server._log_thread is None or not server._log_thread.isRunning():
+        if not server._watcher_restart_in_progress and (
+            server._log_thread is None or not server._log_thread.isRunning()
+        ):
             server.start_status_watcher()
 
     # ----------------------

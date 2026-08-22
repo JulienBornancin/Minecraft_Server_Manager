@@ -37,7 +37,7 @@ class LogTailer(QObject):
         super().__init__()
         self._log_path = log_path
         self._poll_interval = poll_interval
-        self._running = False
+        self._running = True
         self._position = 0
         self._ready_signaled = False
 
@@ -47,7 +47,6 @@ class LogTailer(QObject):
         Point d'entrée de la boucle. Doit être appelé APRES moveToThread(),
         typiquement connecté au signal `started` du QThread.
         """
-        self._running = True
         self._position = self._find_start_of_last_lines(n_lines=50)
         self._read_available(emit_ready_check=True)
 

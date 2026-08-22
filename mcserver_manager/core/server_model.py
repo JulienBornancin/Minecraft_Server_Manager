@@ -24,6 +24,7 @@ class Server:
         self.max_ram = config.get('max_ram', '2G')
         self.start_sh = config.get('start_sh', None)
         self.backup_dir = config.get('backup_dir', os.path.join(self.minecraft_dir, "backups"))
+        self._watcher_restart_in_progress = False
 
         self._just_started = None
         self._status = "stopped"
@@ -55,6 +56,7 @@ class Server:
         """Démarre le LogTailer sur son propre QThread pour détecter 'running'."""
         if self._log_thread and self._log_thread.isRunning():
             return
+        self._watcher_restart_in_progress = False
 
         log_path = self._get_log_path()
         self._log_tailer = LogTailer(log_path)
@@ -68,11 +70,13 @@ class Server:
 
     def stop_status_watcher(self):
         """Arrête proprement le QThread du watcher de statut."""
+        self._watcher_restart_in_progress = True
         if self._log_tailer:
             self._log_tailer.stop()
         if self._log_thread:
             self._log_thread.quit()
-            self._log_thread.wait(2000)
+            if not self._log_thread.wait(2000):
+                logger.warning(f"{self.name} : le thread de statut n'a pas pu être arrêté proprement (timeout).")
         self._log_thread = None
         self._log_tailer = None
 
