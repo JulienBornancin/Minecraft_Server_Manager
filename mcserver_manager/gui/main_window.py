@@ -21,6 +21,7 @@ import pyqtgraph as pg
 
 from mcserver_manager.core.server_model import Server
 from mcserver_manager.gui.add_server_dialog import AddServerDialog
+from mcserver_manager.gui.server_config_dialog import ServerConfigDialog
 from mcserver_manager.core.config import load_config
 
 logger = logging.getLogger(__name__)
@@ -100,7 +101,8 @@ class MainWindow(QWidget):
         self.stop_btn = QPushButton("⏹ Stop")
         self.restart_btn = QPushButton("🔄 Restart")
         self.backup_btn = QPushButton("💾 Backup")
-        for btn in [self.start_btn, self.stop_btn, self.restart_btn, self.backup_btn]:
+        self.config_btn = QPushButton("⚙️ Configuration")
+        for btn in [self.start_btn, self.stop_btn, self.restart_btn, self.backup_btn, self.config_btn]:
             btn.setFixedHeight(35)
             button_layout.addWidget(btn)
 
@@ -108,6 +110,7 @@ class MainWindow(QWidget):
         self.stop_btn.clicked.connect(self.stop_clicked)
         self.restart_btn.clicked.connect(self.restart_clicked)
         self.backup_btn.clicked.connect(self.backup_clicked)
+        self.config_btn.clicked.connect(self.config_clicked)
         main_layout.addLayout(button_layout)
 
         # Graphiques CPU/RAM
@@ -297,6 +300,20 @@ class MainWindow(QWidget):
         self.current_server.backup()
         QMessageBox.information(self, "Backup", f"Backup créé pour {self.current_server.name}.")
 
+    def config_server_clicked(self):
+        server = self.current_server
+        dialog = ServerConfigDialog(server, config_path="config.yml", parent=self)
+        dialog.exec()
+
+        if dialog.moved_to:
+            server.minecraft_dir = dialog.moved_to
+            logger.info(f"{server.name} : minecraft_dir mis à jour -> {dialog.moved_to}")
+            # Les watchers dépendent de minecraft_dir (chemin des logs) : on les relance
+            server.stop_status_watcher()
+            server.start_status_watcher()
+            if server is self.current_server:
+                self.start_log_watcher(server)
+                
     def send_command_clicked(self):
         cmd = self.cmd_input.toPlainText().strip()
         if cmd:
