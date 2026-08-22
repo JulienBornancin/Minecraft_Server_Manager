@@ -20,6 +20,8 @@ from PySide6.QtGui import QTextCursor
 import pyqtgraph as pg
 
 from mcserver_manager.core.server_model import Server
+from mcserver_manager.gui.add_server_dialog import AddServerDialog
+from mcserver_manager.core.config import load_config
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +80,14 @@ class MainWindow(QWidget):
         for s in self.servers:
             self.server_dropdown.addItem(s.name)
         self.server_dropdown.currentIndexChanged.connect(self.change_server)
-        main_layout.addWidget(self.server_dropdown)
+
+        dropdown_layout = QHBoxLayout()
+        dropdown_layout.addWidget(self.server_dropdown, stretch=1)
+        self.add_server_btn = QPushButton("➕ Ajouter un serveur")
+        self.add_server_btn.setFixedHeight(35)
+        self.add_server_btn.clicked.connect(self.add_server_clicked)
+        dropdown_layout.addWidget(self.add_server_btn)
+        main_layout.addLayout(dropdown_layout)
 
         # Status label
         self.status_label = QLabel("Status: 🟥 Arrêté | RAM: 0 Mo | CPU: 0%")
@@ -168,6 +177,28 @@ class MainWindow(QWidget):
 
             # 🔹 Relance le watcher de logs pour le nouveau serveur
             self.start_log_watcher(self.current_server)
+
+    def add_server_clicked(self):
+        dialog = AddServerDialog(config_path="config.yml", parent=self)
+        if dialog.exec() and dialog.new_server_entry:
+            self._reload_servers()
+
+    def _reload_servers(self):
+        """Recharge la liste des serveurs depuis config.yml et met à jour le dropdown."""
+        try:
+            config_data = load_config("config.yml")
+        except Exception as e:
+            logger.error(f"Erreur rechargement config après ajout : {e}")
+            return
+
+        existing_names = {s.name for s in self.servers}
+        for cfg in config_data["servers"]:
+            if cfg["name"] not in existing_names:
+                new_server = Server(cfg)
+                self.servers.append(new_server)
+                self.server_dropdown.addItem(new_server.name)
+
+        logger.info(f"Liste des serveurs rechargée ({len(self.servers)} au total)")
 
     # ----------------------
     # Logs watcher
