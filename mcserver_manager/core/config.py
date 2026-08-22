@@ -7,9 +7,24 @@ class ConfigError(Exception):
     pass
 
 # Clés strictement obligatoires : Server ne peut pas fonctionner sans elles,
-# aucune valeur par défaut sensée n'existe.
-REQUIRED_KEYS = ["name", "minecraft_dir", "screen_name", "java_exec", "server_jar"]
+ # aucune valeur par défaut sensée n'existe.
+STRICT_REQUIRED_KEYS = ["name", "minecraft_dir", "screen_name", "java_exec"]
 
+def _validate_server_entry(s: dict) -> None:
+    """
+    Valide qu'un serveur a bien toutes les clés strictement obligatoires,
+    et qu'il définit au moins un moyen de lancement : server_jar OU start_sh
+    (les deux sont mutuellement possibles, Server.start() choisit l'un
+    ou l'autre selon ce qui est présent).
+    """
+    for key in STRICT_REQUIRED_KEYS:
+        if key not in s:
+            raise ConfigError(f"Le serveur {s.get('name', '?')} n'a pas la clé '{key}'.")
+
+    if not s.get("server_jar") and not s.get("start_sh"):
+        raise ConfigError(
+            f"Le serveur {s.get('name', '?')} doit définir soit 'server_jar' soit 'start_sh'."
+        )
 
 
 def load_config(config_path: str = "config.yml") -> dict:
@@ -35,9 +50,7 @@ def load_config(config_path: str = "config.yml") -> dict:
         raise ConfigError("La clé 'servers' doit être une liste non vide.")
 
     for s in servers:
-        for key in REQUIRED_KEYS:
-             if key not in s:
-                 raise ConfigError(f"Le serveur {s.get('name', '?')} n'a pas la clé '{key}'.")
+        _validate_server_entry(s)
 
     return data
 
@@ -61,10 +74,8 @@ def add_server_to_config(server_entry: dict, config_path: str = "config.yml") ->
             f"Le nom de session screen '{server_entry.get('screen_name')}' est déjà utilisé."
         )
 
-    for key in REQUIRED_KEYS:
-        if key not in server_entry:
-            raise ConfigError(f"Le nouveau serveur n'a pas la clé obligatoire '{key}'.")
-
+    _validate_server_entry(server_entry)
+    
     servers.append(server_entry)
 
     with open(config_path, "w", encoding="utf-8") as f:
