@@ -1,6 +1,6 @@
 import yaml
 import pytest
-from mcserver_manager.core.config import load_config, ConfigError, add_server_to_config, move_server_folder
+from mcserver_manager.core.config import load_config, ConfigError, add_server_to_config, move_server_folder, remove_server_from_config
 
 VALID_SERVER = {
     "name": "TestServer",
@@ -229,3 +229,36 @@ def test_move_server_folder_refuse_si_dossier_source_introuvable(tmp_path):
 
     with pytest.raises(ConfigError, match="introuvable"):
         move_server_folder("MonServeur", str(dest_parent), config_path)
+
+def test_remove_server_from_config_retire_l_entree(tmp_path):
+    server1 = {**VALID_SERVER, "name": "Premier", "screen_name": "screen1"}
+    server2 = {**VALID_SERVER, "name": "Deuxieme", "screen_name": "screen2"}
+    content = yaml.dump({"servers": [server1, server2]})
+    config_path = write_yaml(tmp_path, content)
+
+    remove_server_from_config("Premier", config_path)
+
+    result = load_config(config_path)
+    noms = {s["name"] for s in result["servers"]}
+    assert noms == {"Deuxieme"}
+
+
+def test_remove_server_from_config_refuse_si_serveur_inconnu(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    config_path = write_yaml(tmp_path, content)
+
+    with pytest.raises(ConfigError, match="Aucun serveur"):
+        remove_server_from_config("ServeurInexistant", config_path)
+
+
+def test_remove_server_from_config_ne_touche_pas_aux_autres_serveurs(tmp_path):
+    server1 = {**VALID_SERVER, "name": "Premier", "screen_name": "screen1"}
+    server2 = {**VALID_SERVER, "name": "Deuxieme", "screen_name": "screen2"}
+    content = yaml.dump({"servers": [server1, server2]})
+    config_path = write_yaml(tmp_path, content)
+
+    remove_server_from_config("Premier", config_path)
+
+    result = load_config(config_path)
+    assert result["servers"][0]["name"] == "Deuxieme"
+    assert result["servers"][0]["minecraft_dir"] == server2["minecraft_dir"]

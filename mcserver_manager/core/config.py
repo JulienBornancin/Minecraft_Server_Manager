@@ -82,6 +82,25 @@ def add_server_to_config(server_entry: dict, config_path: str = "config.yml") ->
     with open(config_path, "w", encoding="utf-8") as f:
         yaml.dump(data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
 
+def remove_server_from_config(server_name: str, config_path: str = "config.yml") -> None:
+    """
+    Retire l'entrée d'un serveur du fichier config.yml.
+    Ne touche à aucun fichier du serveur lui-même — uniquement la config.
+    Lève ConfigError si le serveur n'existe pas dans la configuration.
+    """
+    data = load_config(config_path)
+    servers = data["servers"]
+
+    server_entry = next((s for s in servers if s["name"] == server_name), None)
+    if server_entry is None:
+        raise ConfigError(f"Aucun serveur nommé '{server_name}' trouvé dans la configuration.")
+
+    servers.remove(server_entry)
+
+    with open(config_path, "w", encoding="utf-8") as f:
+        yaml.dump(data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
+
+        
 def move_server_folder(server_name: str, new_parent_dir: str, config_path: str = "config.yml") -> str:
     """
     Déplace physiquement le dossier d'un serveur vers un nouveau dossier parent,
