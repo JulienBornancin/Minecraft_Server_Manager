@@ -133,3 +133,26 @@ def test_update_ram_in_start_sh_ignore_les_lignes_echo_et_commentaires(tmp_path)
     content = start_file.read_text()
     assert 'echo "# example: -Xmx3G"' in content  # ligne echo intacte
     assert "java -Xmx8G -Xms2G -jar server.jar" in content  # vrai flag modifié
+
+def test_read_server_settings_utilise_variables_txt_si_start_sh(tmp_path):
+    from mcserver_manager.core.server_model import Server
+    from mcserver_manager.core.server_properties import read_server_settings
+
+    server_dir = tmp_path / "monserveur"
+    server_dir.mkdir()
+    (server_dir / "server.properties").write_text("max-players=10\n")
+    (server_dir / "variables.txt").write_text('JAVA_ARGS="-Xmx10G -Xms4G"\n')
+    (server_dir / "start.sh").write_text("#!/bin/bash\necho ok\n")
+
+    server_cfg = {
+        "name": "MonServeur", "minecraft_dir": str(server_dir),
+        "screen_name": "monserveur", "java_exec": "java",
+        "min_ram": "1G", "max_ram": "2G",  # valeurs config.yml, ne doivent PAS apparaître
+        "start_sh": "start.sh",
+    }
+    server = Server(server_cfg)
+
+    settings = read_server_settings(server)
+
+    assert settings["min_ram"] == "4G"
+    assert settings["max_ram"] == "10G"

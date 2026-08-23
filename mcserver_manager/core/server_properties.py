@@ -220,6 +220,7 @@ def read_server_settings(server: "Server") -> dict:
             settings.update(read_ram_from_java_args_file(variables_path))
         else:
             settings.update(read_ram_from_start_sh(start_sh_path))
+    else:
         settings["min_ram"] = server.min_ram
         settings["max_ram"] = server.max_ram
 
