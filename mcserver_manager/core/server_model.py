@@ -205,46 +205,61 @@ class Server:
         except Exception as e:
             logger.error(f"{self.name} : erreur envoi commande '{cmd}': {e}")
 
-    def backup(self):
+    def backup(self, destination_dir: str = None):
         """
         Crée une archive .zip des dossiers monde (world, world_nether, world_the_end).
         Si le serveur tourne, désactive temporairement l'auto-save Minecraft
         (save-off / save-all / save-on) pour garantir un backup cohérent,
         sans fichiers de région à moitié écrits.
+    
+        destination_dir : dossier de destination de l'archive. Si non fourni,
+        utilise self.backup_dir (comportement historique). Toujours explicite
+        et jamais dérivé de minecraft_dir quand fourni par l'appelant — important
+        si l'appelant s'apprête à supprimer minecraft_dir juste après (ex: avant
+        suppression d'un serveur).
+    
+        Retourne le chemin complet de l'archive créée (str), ou None si le
+        backup a été annulé (aucun dossier monde trouvé).
         """
-        
+        destination_dir = destination_dir or self.backup_dir
+    
         world_dirs = [d for d in ["world", "world_nether", "world_the_end"]
                       if os.path.isdir(os.path.join(self.minecraft_dir, d))]
-
+    
         if not world_dirs:
             logger.warning(f"{self.name} : aucun dossier monde trouvé, backup annulé.")
-            return
-
+            return None
+    
         server_running = bool(self._find_java_pids())
-
+    
         if server_running:
             self.send_command("save-off")
             self.send_command("save-all")
-            time.sleep(2)  # laisse le temps à l'écriture disque de se terminer
-
+            time.sleep(2)
+    
+        archive_path = None
         try:
-            os.makedirs(self.backup_dir, exist_ok=True)
+            os.makedirs(destination_dir, exist_ok=True)
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            archive_path = os.path.join(self.backup_dir, f"{self.name}_{timestamp}")
-
+            archive_base = os.path.join(destination_dir, f"{self.name}_save_{timestamp}")
+    
             with tempfile.TemporaryDirectory() as tmp:
                 for wd in world_dirs:
                     shutil.copytree(os.path.join(self.minecraft_dir, wd), os.path.join(tmp, wd))
-                shutil.make_archive(archive_path, "zip", tmp)
-
-            logger.info(f"{self.name} : backup créé -> {archive_path}.zip")
-
+                shutil.make_archive(archive_base, "zip", tmp)
+            archive_path = archive_base + ".zip"
+    
+            logger.info(f"{self.name} : backup créé -> {archive_path}")
+    
         except Exception as e:
             logger.error(f"{self.name} : erreur lors du backup: {e}")
-
+    
         finally:
             if server_running:
                 self.send_command("save-on")
+    
+        return archive_path
+    
 
     def _find_java_pids(self):
         return process_utils.find_java_pids(self.minecraft_dir)

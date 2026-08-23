@@ -1,4 +1,5 @@
 import pytest
+import os 
 from mcserver_manager.core.server_model import Server
 
 
@@ -271,7 +272,7 @@ def test_backup_cree_une_archive_zip(tmp_path, mocker):
 
     backup_files = list((tmp_path / "backups").glob("*.zip"))
     assert len(backup_files) == 1
-    assert server.name in backup_files[0].name
+    assert f"{server.name}_save_" in backup_files[0].name
 
 
 def test_backup_desactive_et_reactive_autosave_si_serveur_actif(tmp_path, mocker):
@@ -310,3 +311,20 @@ def test_backup_reactive_autosave_meme_si_erreur_pendant_la_copie(tmp_path, mock
 
     calls = [c.args[0] for c in send_command_mock.call_args_list]
     assert calls == ["save-off", "save-all", "save-on"]  # save-on appelé malgré l'erreur
+
+def test_backup_avec_destination_personnalisee(tmp_path, mocker):
+    world_dir = tmp_path / "world"
+    world_dir.mkdir()
+    (world_dir / "level.dat").write_text("fake data")
+
+    mocker.patch.object(Server, "_find_java_pids", return_value=[])
+
+    custom_dest = tmp_path / "mes_sauvegardes"
+    server = Server(make_config(tmp_path))
+    archive_path = server.backup(destination_dir=str(custom_dest))
+
+    assert archive_path is not None
+    assert archive_path.startswith(str(custom_dest))
+    assert os.path.exists(archive_path)
+    # Le backup_dir par défaut ne doit contenir aucun fichier
+    assert not os.path.exists(server.backup_dir)
