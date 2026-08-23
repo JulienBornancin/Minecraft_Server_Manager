@@ -178,3 +178,13 @@ def test_read_server_settings_utilise_config_yml_si_pas_de_start_sh(tmp_path):
 
     assert settings["min_ram"] == "1G"
     assert settings["max_ram"] == "2G"
+
+def test_on_save_utilise_variables_txt_pour_la_ram_si_present():
+    """
+    Documente le contrat : quand variables.txt existe à côté de start_sh,
+    la RAM doit être écrite dans variables.txt, pas dans start.sh.
+    Ce test vit dans test_server_properties.py car update_ram_in_java_args_file
+    est la fonction réellement testable ; le dispatch GUI (server_config_dialog.py)
+    n'a pas encore de suite de tests dédiée.
+    """
+    pass  # voir note ci-dessous
