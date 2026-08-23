@@ -100,6 +100,32 @@ def remove_server_from_config(server_name: str, config_path: str = "config.yml")
     with open(config_path, "w", encoding="utf-8") as f:
         yaml.dump(data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
 
+def delete_server_folder(server_name: str, config_path: str = "config.yml") -> None:
+    """
+    Supprime physiquement le dossier d'un serveur (minecraft_dir).
+    Ne touche pas à config.yml — à appeler séparément avec
+    remove_server_from_config() une fois la suppression physique confirmée.
+
+    Lève ConfigError si le serveur n'existe pas dans la configuration,
+    ou si le dossier n'existe pas.
+    """
+    data = load_config(config_path)
+    servers = data["servers"]
+
+    server_entry = next((s for s in servers if s["name"] == server_name), None)
+    if server_entry is None:
+        raise ConfigError(f"Aucun serveur nommé '{server_name}' trouvé dans la configuration.")
+
+    minecraft_dir = server_entry["minecraft_dir"]
+
+    if not os.path.isdir(minecraft_dir):
+        raise ConfigError(f"Le dossier du serveur est introuvable : {minecraft_dir}")
+
+    try:
+        shutil.rmtree(minecraft_dir)
+    except OSError as e:
+        raise ConfigError(f"Échec de la suppression du dossier : {e}")
+
         
 def move_server_folder(server_name: str, new_parent_dir: str, config_path: str = "config.yml") -> str:
     """

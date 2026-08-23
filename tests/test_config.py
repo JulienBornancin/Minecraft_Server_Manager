@@ -1,6 +1,6 @@
 import yaml
 import pytest
-from mcserver_manager.core.config import load_config, ConfigError, add_server_to_config, move_server_folder, remove_server_from_config
+from mcserver_manager.core.config import load_config, ConfigError, add_server_to_config, move_server_folder, remove_server_from_config, delete_server_folder
 
 VALID_SERVER = {
     "name": "TestServer",
@@ -262,3 +262,36 @@ def test_remove_server_from_config_ne_touche_pas_aux_autres_serveurs(tmp_path):
     result = load_config(config_path)
     assert result["servers"][0]["name"] == "Deuxieme"
     assert result["servers"][0]["minecraft_dir"] == server2["minecraft_dir"]
+
+def test_delete_server_folder_supprime_le_dossier(tmp_path):
+    server_dir = tmp_path / "MonServeur"
+    server_dir.mkdir()
+    (server_dir / "server.jar").write_text("fake")
+
+    server_entry = {**VALID_SERVER, "name": "MonServeur", "minecraft_dir": str(server_dir)}
+    content = yaml.dump({"servers": [server_entry]})
+    config_path = write_yaml(tmp_path, content)
+
+    delete_server_folder("MonServeur", config_path)
+
+    assert not server_dir.exists()
+    # config.yml n'a pas été touché, l'entrée est toujours là
+    result = load_config(config_path)
+    assert result["servers"][0]["name"] == "MonServeur"
+
+
+def test_delete_server_folder_refuse_si_serveur_inconnu(tmp_path):
+    content = yaml.dump({"servers": [VALID_SERVER]})
+    config_path = write_yaml(tmp_path, content)
+
+    with pytest.raises(ConfigError, match="Aucun serveur"):
+        delete_server_folder("ServeurInexistant", config_path)
+
+
+def test_delete_server_folder_refuse_si_dossier_introuvable(tmp_path):
+    server_entry = {**VALID_SERVER, "name": "MonServeur", "minecraft_dir": str(tmp_path / "n_existe_pas")}
+    content = yaml.dump({"servers": [server_entry]})
+    config_path = write_yaml(tmp_path, content)
+
+    with pytest.raises(ConfigError, match="introuvable"):
+        delete_server_folder("MonServeur", config_path)
