@@ -156,3 +156,25 @@ def test_read_server_settings_utilise_variables_txt_si_start_sh(tmp_path):
 
     assert settings["min_ram"] == "4G"
     assert settings["max_ram"] == "10G"
+
+def test_read_server_settings_utilise_config_yml_si_pas_de_start_sh(tmp_path):
+    """Vérifie l'autre branche : sans start_sh, les valeurs viennent bien de config.yml."""
+    from mcserver_manager.core.server_model import Server
+    from mcserver_manager.core.server_properties import read_server_settings
+
+    server_dir = tmp_path / "monserveur"
+    server_dir.mkdir()
+    (server_dir / "server.properties").write_text("max-players=10\n")
+
+    server_cfg = {
+        "name": "MonServeur", "minecraft_dir": str(server_dir),
+        "screen_name": "monserveur", "java_exec": "java",
+        "min_ram": "1G", "max_ram": "2G",
+        "server_jar": "server.jar",
+    }
+    server = Server(server_cfg)
+
+    settings = read_server_settings(server)
+
+    assert settings["min_ram"] == "1G"
+    assert settings["max_ram"] == "2G"

@@ -163,8 +163,13 @@ class ServerConfigDialog(QDialog):
             update_properties(properties_path, updates)
 
             if self.server.start_sh:
-                start_sh_path = os.path.join(self.server.minecraft_dir, self.server.start_sh)
-                update_ram_in_start_sh(start_sh_path, min_ram=min_ram, max_ram=max_ram)
+                variables_path = os.path.join(self.server.minecraft_dir, "variables.txt")
+                if os.path.exists(variables_path):
+                    from mcserver_manager.core.server_properties import update_ram_in_java_args_file
+                    update_ram_in_java_args_file(variables_path, min_ram=min_ram, max_ram=max_ram)
+                else:
+                    start_sh_path = os.path.join(self.server.minecraft_dir, self.server.start_sh)
+                    update_ram_in_start_sh(start_sh_path, min_ram=min_ram, max_ram=max_ram)
             else:
                 self.server.min_ram = min_ram
                 self.server.max_ram = max_ram

@@ -22,3 +22,10 @@ servers:
   min_ram: 2500M
   max_ram: 3G
   start_sh: start.sh
+- name: prominence2-server
+  minecraft_dir: /home/server-julien/Server_Jeux/Minecraft/prominence2-server
+  screen_name: prominence2-server
+  java_exec: java
+  min_ram: 2500M
+  max_ram: 3G
+  start_sh: start.sh
